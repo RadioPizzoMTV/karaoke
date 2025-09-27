@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karaoke App</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1e1e1e;
+            --primary-color: #bb86fc;
+            --secondary-color: #03dac6;
+            --text-color: #e0e0e0;
+            --text-secondary: #a0a0a0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Layout principale - Desktop first */
+        .app-container {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar sinistra */
+        .sidebar {
+            width: 300px;
+            background-color: var(--surface-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border-right: 1px solid #333;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+        
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .upload-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .upload-btn:hover {
+            background-color: #a970ff;
+        }
+        
+        .youtube-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .youtube-input {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .youtube-input input {
+            flex: 1;
+            padding: 10px;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: var(--text-color);
+            font-size: 14px;
+        }
+        
+        .youtube-input button {
+            background-color: var(--secondary-color);
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            white-space: nowrap;
+        }
+        
+        .youtube-input button:hover {
+            background-color: #00c4b4;
+        }
+        
+        .search-videos {
+            margin-top: 10px;
+        }
+        
+        .search-videos input {
+            width: 100%;
+            padding: 10px;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: var(--text-color);
+            font-size: 14px;
+        }
+        
+        .video-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            flex: 1;
+            max-height: calc(100vh - 350px);
+        }
+        
+        .video-item {
+            background-color: #2a2a2a;
+            border-radius: 5px;
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .video-item:hover {
+            background-color: #333;
+        }
+        
+        .video-thumbnail {
+            width: 80px;
+            height: 60px;
+            background-color: #444;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        .video-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .video-thumbnail video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .video-thumbnail .play-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .video-thumbnail:hover .play-icon {
+            opacity: 1;
+        }
+        
+        .video-info {
+            flex: 1;
+            overflow: hidden;
+            min-width: 0;
+        }
+        
+        .video-title {
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .video-duration {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .video-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        
+        .video-actions button {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            font-size: 16px;
+        }
+        
+        .video-actions button:hover {
+            background-color: #333;
+        }
+        
+        /* Area centrale - Player fisso in alto */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+            min-width: 0;
+        }
+        
+        .player-container {
+            width: 100%;
+            max-width: 100%;
+            background-color: var(--surface-color);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+        }
+        
+        .player-wrapper {
+            width: 100%;
+            height: 450px;
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .youtube-player {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .player-controls {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .projector-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.3s;
+            font-size: 14px;
+        }
+        
+        .projector-btn:hover {
+            background-color: #a970ff;
+        }
+        
+        /* Sidebar destra */
+        .queue-sidebar {
+            width: 300px;
+            background-color: var(--surface-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border-left: 1px solid #333;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+        
+        .search-bar {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .search-bar input {
+            flex: 1;
+            padding: 10px;
+            background-color: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: var(--text-color);
+            font-size: 14px;
+        }
+        
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            flex: 1;
+            max-height: calc(100vh - 300px);
+        }
+        
+        .queue-item {
+            background-color: #2a2a2a;
+            border-radius: 5px;
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .queue-item:hover {
+            background-color: #333;
+        }
+        
+        .queue-thumbnail {
+            width: 60px;
+            height: 45px;
+            background-color: #444;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .queue-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .queue-number {
+            width: 25px;
+            height: 25px;
+            background-color: var(--primary-color);
+            color: #000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .queue-info {
+            flex: 1;
+            overflow: hidden;
+            min-width: 0;
+        }
+        
+        .queue-title {
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .queue-actions {
+            display: flex;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+        
+        .queue-actions button {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+            font-size: 16px;
+        }
+        
+        .queue-actions button:hover {
+            background-color: #333;
+        }
+        
+        /* Player proiettore */
+        .projector-player {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            height: 50vh;
+            max-width: 800px;
+            max-height: 500px;
+            background-color: #000;
+            border: 2px solid var(--primary-color);
+            border-radius: 10px;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+        
+        .projector-wrapper {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+        
+        .projector-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .projector-youtube {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .projector-header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1001;
+        }
+        
+        .close-projector {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            font-size: 18px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s;
+            z-index: 1002;
+        }
+        
+        .close-projector:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Overlay per il proiettore */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            display: none;
+        }
+        
+        /* Stili per il trascinamento */
+        .draggable {
+            cursor: move;
+        }
+        
+        /* Messaggi di stato */
+        .status-message {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            display: none;
+            font-size: 14px;
+        }
+        
+        .success {
+            background-color: rgba(0, 255, 0, 0.1);
+            color: #4CAF50;
+        }
+        
+        .error {
+            background-color: rgba(255, 0, 0, 0.1);
+            color: #f44336;
+        }
+        
+        /* Pulsanti per aprire/chiudere sidebar su mobile */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 10px;
+            z-index: 100;
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            padding: 10px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .toggle-left {
+            left: 10px;
+        }
+        
+        .toggle-right {
+            right: 10px;
+        }
+        
+        /* Modal per anteprima video */
+        .preview-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            display: none;
+        }
+        
+        .preview-content {
+            background-color: var(--surface-color);
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 90%;
+            position: relative;
+            width: 90vw;
+            height: 50vh;
+        }
+        
+        .preview-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .close-preview {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .close-preview:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Stili per lo scroll */
+        .video-list::-webkit-scrollbar,
+        .queue-list::-webkit-scrollbar,
+        .sidebar::-webkit-scrollbar,
+        .queue-sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .video-list::-webkit-scrollbar-track,
+        .queue-list::-webkit-scrollbar-track,
+        .sidebar::-webkit-scrollbar-track,
+        .queue-sidebar::-webkit-scrollbar-track {
+            background: #2a2a2a;
+            border-radius: 4px;
+        }
+        
+        .video-list::-webkit-scrollbar-thumb,
+        .queue-list::-webkit-scrollbar-thumb,
+        .sidebar::-webkit-scrollbar-thumb,
+        .queue-sidebar::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+        
+        .video-list::-webkit-scrollbar-thumb:hover,
+        .queue-list::-webkit-scrollbar-thumb:hover,
+        .sidebar::-webkit-scrollbar-thumb:hover,
+        .queue-sidebar::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+        
+        /* ========== MEDIA QUERIES PER RESPONSIVE ========== */
+        
+        /* Tablet (768px - 1024px) */
+        @media (max-width: 1024px) {
+            .sidebar, .queue-sidebar {
+                width: 250px;
+            }
+            
+            .player-wrapper {
+                height: 400px;
+            }
+            
+            .video-thumbnail {
+                width: 70px;
+                height: 50px;
+            }
+            
+            .queue-thumbnail {
+                width: 50px;
+                height: 40px;
+            }
+            
+            .video-actions, .queue-actions {
+                flex-direction: column;
+            }
+        }
+        
+        /* Tablet piccolo / Large smartphone (600px - 768px) */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .sidebar, .queue-sidebar {
+                position: fixed;
+                top: 0;
+                height: 100vh;
+                z-index: 99;
+                transform: translateX(-100%);
+                width: 300px;
+                max-width: 85vw;
+            }
+            
+            .queue-sidebar {
+                left: auto;
+                right: 0;
+                transform: translateX(100%);
+                border-left: none;
+                border-right: 1px solid #333;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .queue-sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .mobile-toggle {
+                display: block;
+            }
+            
+            .main-content {
+                padding: 60px 15px 15px;
+                width: 100%;
+            }
+            
+            .player-wrapper {
+                height: 300px;
+            }
+            
+            .player-controls {
+                padding: 10px;
+            }
+            
+            .projector-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+        }
+        
+        /* Smartphone (480px - 600px) */
+        @media (max-width: 600px) {
+            .sidebar, .queue-sidebar {
+                width: 280px;
+            }
+            
+            .player-wrapper {
+                height: 250px;
+            }
+            
+            .video-item, .queue-item {
+                padding: 8px;
+                gap: 8px;
+            }
+            
+            .video-thumbnail {
+                width: 60px;
+                height: 45px;
+            }
+            
+            .queue-thumbnail {
+                width: 45px;
+                height: 35px;
+            }
+            
+            .video-title, .queue-title {
+                font-size: 13px;
+            }
+            
+            .video-actions button, .queue-actions button {
+                padding: 3px;
+                font-size: 14px;
+            }
+            
+            .upload-btn, .youtube-input button {
+                padding: 8px;
+                font-size: 13px;
+            }
+        }
+        
+        /* Smartphone piccolo (fino a 480px) */
+        @media (max-width: 480px) {
+            .sidebar, .queue-sidebar {
+                width: 100%;
+                max-width: 100vw;
+            }
+            
+            .player-wrapper {
+                height: 200px;
+            }
+            
+            .video-item, .queue-item {
+                flex-wrap: wrap;
+            }
+            
+            .video-info, .queue-info {
+                min-width: 120px;
+            }
+            
+            .video-actions, .queue-actions {
+                flex-direction: row;
+                width: 100%;
+                justify-content: space-around;
+                margin-top: 5px;
+            }
+            
+            .projector-player {
+                width: 95vw;
+                height: 40vh;
+            }
+            
+            .preview-content {
+                width: 95vw;
+                height: 40vh;
+                padding: 15px;
+            }
+            
+            .main-content {
+                padding: 50px 10px 10px;
+            }
+        }
+        
+        /* Orientazione landscape per smartphone */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .player-wrapper {
+                height: 60vh;
+            }
+            
+            .video-list, .queue-list {
+                max-height: 50vh;
+            }
+            
+            .sidebar, .queue-sidebar {
+                padding: 10px;
+            }
+        }
+        
+        /* Altezze molto piccole */
+        @media (max-height: 400px) {
+            .player-wrapper {
+                height: 50vh;
+            }
+            
+            .video-thumbnail {
+                width: 50px;
+                height: 40px;
+            }
+            
+            .queue-thumbnail {
+                width: 40px;
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Pulsanti mobile per aprire/chiudere sidebar -->
+        <button class="mobile-toggle toggle-left" id="toggle-left">📁 Video</button>
+        <button class="mobile-toggle toggle-right" id="toggle-right">🎵 Coda</button>
+        
+        <!-- Sidebar sinistra -->
+        <div class="sidebar" id="sidebar">
+            <h2>Carica Video</h2>
+            <div class="upload-section">
+                <input type="file" id="file-input" accept="video/mp4" style="display: none;">
+                <button class="upload-btn" id="upload-btn">
+                    <span>📁</span> Carica Video MP4
+                </button>
+            </div>
+            
+            <div class="youtube-section">
+                <h3>Aggiungi Video YouTube</h3>
+                <div class="youtube-input">
+                    <input type="text" id="youtube-url" placeholder="Incolla link YouTube">
+                    <input type="text" id="youtube-title" placeholder="Titolo del brano">
+                    <button id="add-youtube">Aggiungi Video</button>
+                </div>
+                
+                <div id="youtube-status" class="status-message"></div>
+            </div>
+            
+            <div class="search-videos">
+                <input type="text" id="video-search" placeholder="Cerca tra i video caricati...">
+            </div>
+            
+            <h3>Video Disponibili</h3>
+            <div class="video-list" id="video-list">
+                <div class="video-item" style="justify-content: center; color: var(--text-secondary);">
+                    Nessun video caricato
+                </div>
+            </div>
+        </div>
+        
+        <!-- Area centrale con player fisso in alto -->
+        <div class="main-content">
+            <div class="player-container">
+                <div class="player-wrapper">
+                    <video class="video-player" id="main-player" controls style="display: none;">
+                        Il tuo browser non supporta la riproduzione di video.
+                    </video>
+                    <iframe class="youtube-player" id="youtube-iframe" style="display: none;" 
+                        frameborder="0" allowfullscreen>
+                    </iframe>
+                    <div id="no-video" style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-secondary);">
+                        Seleziona un video per iniziare
+                    </div>
+                </div>
+                <div class="player-controls">
+                    <button class="projector-btn" id="projector-btn">
+                        <span>📽️</span> Attiva Proiettore
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Spazio vuoto sotto il player per bilanciare il layout -->
+            <div style="flex: 1; min-height: 20px;"></div>
+        </div>
+        
+        <!-- Sidebar destra -->
+        <div class="queue-sidebar" id="queue-sidebar">
+            <h2>Coda Video</h2>
+            <div class="search-bar">
+                <input type="text" id="queue-search" placeholder="Cerca nella coda...">
+            </div>
+            <div class="queue-list" id="queue-list">
+                <div class="queue-item" style="justify-content: center; color: var(--text-secondary);">
+                    La coda è vuota
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Player proiettore (inizialmente nascosto) -->
+    <div class="projector-player" id="projector-player">
+        <div class="projector-header draggable">
+            <span>Proiettore Karaoke</span>
+            <button class="close-projector" id="close-projector">✕</button>
+        </div>
+        <div class="projector-wrapper">
+            <video class="projector-video" id="projector-video" controls style="display: none;">
+                Il tuo browser non supporta la riproduzione di video.
+            </video>
+            <iframe class="projector-youtube" id="projector-youtube-iframe" style="display: none;" 
+                frameborder="0" allowfullscreen>
+            </iframe>
+        </div>
+    </div>
+    
+    <!-- Overlay per il proiettore -->
+    <div class="overlay" id="overlay"></div>
+    
+    <!-- Modal per anteprima video -->
+    <div class="preview-modal" id="preview-modal">
+        <div class="preview-content">
+            <button class="close-preview" id="close-preview">✕</button>
+            <video class="preview-video" id="preview-video" controls></video>
+            <iframe class="preview-video" id="preview-youtube" style="display: none;" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <script>
+        // Elementi DOM
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const youtubeUrlInput = document.getElementById('youtube-url');
+        const youtubeTitleInput = document.getElementById('youtube-title');
+        const addYoutubeBtn = document.getElementById('add-youtube');
+        const youtubeStatus = document.getElementById('youtube-status');
+        const videoList = document.getElementById('video-list');
+        const videoSearch = document.getElementById('video-search');
+        const mainPlayer = document.getElementById('main-player');
+        const youtubeIframe = document.getElementById('youtube-iframe');
+        const noVideoMessage = document.getElementById('no-video');
+        const projectorBtn = document.getElementById('projector-btn');
+        const projectorPlayer = document.getElementById('projector-player');
+        const projectorVideo = document.getElementById('projector-video');
+        const projectorYoutubeIframe = document.getElementById('projector-youtube-iframe');
+        const closeProjectorBtn = document.getElementById('close-projector');
+        const overlay = document.getElementById('overlay');
+        const queueList = document.getElementById('queue-list');
+        const queueSearch = document.getElementById('queue-search');
+        const previewModal = document.getElementById('preview-modal');
+        const previewVideo = document.getElementById('preview-video');
+        const previewYouTube = document.getElementById('preview-youtube');
+        const closePreview = document.getElementById('close-preview');
+        const sidebar = document.getElementById('sidebar');
+        const queueSidebar = document.getElementById('queue-sidebar');
+        const toggleLeft = document.getElementById('toggle-left');
+        const toggleRight = document.getElementById('toggle-right');
+        
+        // Array per memorizzare i video e la coda
+        let videos = [];
+        let queue = [];
+        let currentVideoType = null;
+        let isProjectorActive = false;
+        let db = null;
+        
+        // Gestione sidebar mobile
+        toggleLeft.addEventListener('click', () => {
+            sidebar.classList.toggle('active');
+            queueSidebar.classList.remove('active');
+        });
+        
+        toggleRight.addEventListener('click', () => {
+            queueSidebar.classList.toggle('active');
+            sidebar.classList.remove('active');
+        });
+        
+        // Chiudi le sidebar quando si clicca fuori (solo su mobile)
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth <= 768) {
+                const isClickInsideSidebar = sidebar.contains(e.target) || toggleLeft.contains(e.target);
+                const isClickInsideQueueSidebar = queueSidebar.contains(e.target) || toggleRight.contains(e.target);
+                
+                if (!isClickInsideSidebar) {
+                    sidebar.classList.remove('active');
+                }
+                
+                if (!isClickInsideQueueSidebar) {
+                    queueSidebar.classList.remove('active');
+                }
+            }
+        });
+        
+        // Inizializza IndexedDB
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('KaraokeDB', 2);
+                
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('videos')) {
+                        const store = db.createObjectStore('videos', { keyPath: 'id' });
+                        store.createIndex('type', 'type', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains('queue')) {
+                        db.createObjectStore('queue', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('thumbnails')) {
+                        db.createObjectStore('thumbnails', { keyPath: 'videoId' });
+                    }
+                };
+            });
+        }
+        
+        // Salva l'anteprima di un video
+        function saveThumbnailToDB(videoId, thumbnailData) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['thumbnails'], 'readwrite');
+                const store = transaction.objectStore('thumbnails');
+                const thumbnail = {
+                    videoId: videoId,
+                    data: thumbnailData,
+                    timestamp: Date.now()
+                };
+                
+                const request = store.put(thumbnail);
+                
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        // Carica l'anteprima di un video
+        function loadThumbnailFromDB(videoId) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['thumbnails'], 'readonly');
+                const store = transaction.objectStore('thumbnails');
+                const request = store.get(videoId);
+                
+                request.onsuccess = () => {
+                    if (request.result) {
+                        resolve(request.result.data);
+                    } else {
+                        resolve(null);
+                    }
+                };
+                
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        // Salva i video in IndexedDB
+        function saveVideosToDB() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['videos'], 'readwrite');
+                const store = transaction.objectStore('videos');
+                
+                store.clear();
+                
+                videos.forEach(video => {
+                    const videoToSave = {...video};
+                    delete videoToSave.thumbnail;
+                    store.add(videoToSave);
+                });
+                
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+        
+        // Carica i video da IndexedDB
+        function loadVideosFromDB() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['videos'], 'readonly');
+                const store = transaction.objectStore('videos');
+                const request = store.getAll();
+                
+                request.onsuccess = async () => {
+                    videos = request.result;
+                    
+                    for (let video of videos) {
+                        if (video.type === 'file' && video.fileData) {
+                            const byteCharacters = atob(video.fileData);
+                            const byteNumbers = new Array(byteCharacters.length);
+                            for (let i = 0; i < byteCharacters.length; i++) {
+                                byteNumbers[i] = byteCharacters.charCodeAt(i);
+                            }
+                            const byteArray = new Uint8Array(byteNumbers);
+                            const blob = new Blob([byteArray], { type: 'video/mp4' });
+                            video.url = URL.createObjectURL(blob);
+                            
+                            video.thumbnail = await loadThumbnailFromDB(video.id);
+                            
+                            if (!video.thumbnail) {
+                                await generateThumbnail(video);
+                            }
+                        } else if (video.type === 'youtube') {
+                            video.thumbnail = await loadThumbnailFromDB(video.id);
+                            
+                            if (!video.thumbnail) {
+                                await generateYouTubeThumbnail(video);
+                            }
+                        }
+                    }
+                    
+                    resolve(videos);
+                };
+                
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        // Salva la coda in IndexedDB
+        function saveQueueToDB() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['queue'], 'readwrite');
+                const store = transaction.objectStore('queue');
+                
+                store.clear();
+                
+                queue.forEach(video => {
+                    const queueItem = {
+                        id: video.id + '-queue-' + Date.now(),
+                        videoId: video.id
+                    };
+                    store.add(queueItem);
+                });
+                
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+        
+        // Carica la coda da IndexedDB
+        function loadQueueFromDB() {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['queue'], 'readonly');
+                const store = transaction.objectStore('queue');
+                const request = store.getAll();
+                
+                request.onsuccess = () => {
+                    queue = [];
+                    request.result.forEach(queueItem => {
+                        const video = videos.find(v => v.id === queueItem.videoId);
+                        if (video) {
+                            queue.push(video);
+                        }
+                    });
+                    resolve(queue);
+                };
+                
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        // Elimina un video da IndexedDB
+        function deleteVideoFromDB(videoId) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['videos', 'thumbnails'], 'readwrite');
+                const videoStore = transaction.objectStore('videos');
+                const thumbnailStore = transaction.objectStore('thumbnails');
+                
+                const videoRequest = videoStore.delete(videoId);
+                const thumbnailRequest = thumbnailStore.delete(videoId);
+                
+                Promise.all([videoRequest, thumbnailRequest]).then(() => resolve());
+                
+                transaction.onerror = () => reject(transaction.error);
+            });
+        }
+        
+        // Elimina un video dalla coda in IndexedDB
+        function deleteFromQueueInDB(queueId) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject('Database non inizializzato');
+                    return;
+                }
+                
+                const transaction = db.transaction(['queue'], 'readwrite');
+                const store = transaction.objectStore('queue');
+                const request = store.delete(queueId);
+                
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+        
+        // Salva i dati
+        async function saveData() {
+            try {
+                await saveVideosToDB();
+                await saveQueueToDB();
+            } catch (error) {
+                console.error('Errore nel salvataggio dei dati:', error);
+            }
+        }
+        
+        // Carica i dati all'avvio
+        async function loadData() {
+            try {
+                await initDB();
+                await loadVideosFromDB();
+                await loadQueueFromDB();
+                
+                renderVideoList();
+                renderQueue();
+            } catch (error) {
+                console.error('Errore nel caricamento dei dati:', error);
+            }
+        }
+        
+        // Genera anteprima per video locale
+        async function generateThumbnail(video) {
+            return new Promise((resolve) => {
+                const videoElement = document.createElement('video');
+                videoElement.src = video.url;
+                
+                videoElement.addEventListener('loadeddata', () => {
+                    const captureTime = Math.min(5, videoElement.duration / 2);
+                    videoElement.currentTime = captureTime;
+                    
+                    videoElement.addEventListener('seeked', () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = videoElement.videoWidth;
+                        canvas.height = videoElement.videoHeight;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+                        
+                        video.thumbnail = canvas.toDataURL('image/jpeg', 0.7);
+                        
+                        saveThumbnailToDB(video.id, video.thumbnail).catch(error => {
+                            console.error('Errore nel salvataggio dell\'anteprima:', error);
+                        });
+                        
+                        resolve();
+                    });
+                });
+                
+                videoElement.addEventListener('error', () => {
+                    video.thumbnail = null;
+                    resolve();
+                });
+            });
+        }
+        
+        // Genera anteprima per video YouTube
+        async function generateYouTubeThumbnail(video) {
+            const videoId = video.id.replace('yt-', '');
+            const thumbnailUrls = [
+                `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+                `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+                `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`
+            ];
+            
+            for (let url of thumbnailUrls) {
+                try {
+                    const response = await fetch(url);
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            video.thumbnail = reader.result;
+                            
+                            saveThumbnailToDB(video.id, video.thumbnail).catch(error => {
+                                console.error('Errore nel salvataggio dell\'anteprima YouTube:', error);
+                            });
+                        };
+                        reader.readAsDataURL(blob);
+                        return;
+                    }
+                } catch (error) {
+                    console.log(`Thumbnail URL non valido: ${url}`);
+                }
+            }
+            
+            video.thumbnail = null;
+        }
+        
+        // Gestione caricamento file locale
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (file && file.type === 'video/mp4') {
+                await addVideoFromFile(file);
+            } else {
+                showStatus('Per favore, seleziona un file MP4 valido.', 'error');
+            }
+        });
+        
+        // Aggiungi video da file
+        async function addVideoFromFile(file) {
+            youtubeStatus.innerHTML = '<div class="loading"></div> Caricamento video in corso...';
+            youtubeStatus.className = 'status-message';
+            youtubeStatus.style.display = 'block';
+            
+            try {
+                const arrayBuffer = await readFileAsArrayBuffer(file);
+                const base64String = arrayBufferToBase64(arrayBuffer);
+                
+                const videoId = 'video-' + Date.now();
+                const videoUrl = URL.createObjectURL(file);
+                
+                const video = {
+                    id: videoId,
+                    title: file.name.replace('.mp4', ''),
+                    type: 'file',
+                    url: videoUrl,
+                    fileData: base64String,
+                    duration: 'N/A',
+                    fileName: file.name
+                };
+                
+                await generateThumbnail(video);
+                
+                videos.push(video);
+                await saveData();
+                renderVideoList();
+                showStatus('Video caricato con successo!', 'success');
+            } catch (error) {
+                console.error('Errore nel caricamento del file:', error);
+                showStatus('Errore nel caricamento del video.', 'error');
+            }
+        }
+        
+        // Leggi file come ArrayBuffer
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        
+        // Converti ArrayBuffer in base64
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+        
+        // Gestione aggiunta video YouTube
+        addYoutubeBtn.addEventListener('click', () => {
+            const url = youtubeUrlInput.value.trim();
+            const title = youtubeTitleInput.value.trim();
+            
+            if (url && title) {
+                addVideoFromYouTube(url, title);
+            } else if (!url) {
+                showStatus('Inserisci un URL di YouTube valido.', 'error');
+            } else {
+                showStatus('Inserisci un titolo per il brano.', 'error');
+            }
+        });
+        
+        // Aggiungi video da YouTube
+        async function addVideoFromYouTube(url, title) {
+            const videoId = extractYouTubeId(url);
+            
+            if (!videoId) {
+                showStatus('URL di YouTube non valido.', 'error');
+                return;
+            }
+            
+            const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+            
+            const video = {
+                id: 'yt-' + videoId,
+                title: title,
+                type: 'youtube',
+                url: embedUrl,
+                duration: 'N/A',
+                originalUrl: url
+            };
+            
+            await generateYouTubeThumbnail(video);
+            
+            videos.push(video);
+            await saveData();
+            renderVideoList();
+            showStatus('Video YouTube aggiunto!', 'success');
+            
+            // Pulisci i campi dopo l'aggiunta
+            youtubeUrlInput.value = '';
+            youtubeTitleInput.value = '';
+        }
+        
+        // Funzione per estrarre l'ID del video da un URL di YouTube
+        function extractYouTubeId(url) {
+            const regExp = /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[7].length === 11) ? match[7] : false;
+        }
+        
+        // Mostra messaggio di stato
+        function showStatus(message, type) {
+            youtubeStatus.textContent = message;
+            youtubeStatus.className = `status-message ${type}`;
+            youtubeStatus.style.display = 'block';
+            
+            setTimeout(() => {
+                youtubeStatus.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Ferma tutti i video in riproduzione
+        function stopAllVideos() {
+            if (mainPlayer.src) {
+                mainPlayer.pause();
+                mainPlayer.currentTime = 0;
+            }
+            
+            if (youtubeIframe.src) {
+                youtubeIframe.src = youtubeIframe.src.replace('autoplay=1', 'autoplay=0');
+            }
+            
+            if (isProjectorActive) {
+                closeProjector();
+            }
+        }
+        
+        // Renderizza la lista dei video
+        function renderVideoList() {
+            videoList.innerHTML = '';
+            
+            if (videos.length === 0) {
+                videoList.innerHTML = '<div class="video-item" style="justify-content: center; color: var(--text-secondary);">Nessun video caricato</div>';
+                return;
+            }
+            
+            videos.forEach(video => {
+                const videoItem = document.createElement('div');
+                videoItem.className = 'video-item';
+                
+                let thumbnailContent = '';
+                if (video.thumbnail) {
+                    thumbnailContent = `<img src="${video.thumbnail}" alt="Anteprima">`;
+                } else if (video.type === 'youtube') {
+                    thumbnailContent = '<span>📺</span>';
+                } else {
+                    thumbnailContent = '<span>🎬</span>';
+                }
+                
+                if (video.type === 'youtube') {
+                    videoItem.innerHTML = `
+                        <div class="video-thumbnail" data-id="${video.id}">
+                            ${thumbnailContent}
+                            <div class="play-icon">▶️</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${video.title}</div>
+                            <div class="video-duration">YouTube</div>
+                        </div>
+                        <div class="video-actions">
+                            <button class="add-to-queue" data-id="${video.id}" title="Aggiungi alla coda">➕</button>
+                            <button class="play-video" data-id="${video.id}" title="Riproduci">▶️</button>
+                            <button class="delete-video" data-id="${video.id}" title="Elimina">🗑️</button>
+                        </div>
+                    `;
+                } else {
+                    videoItem.innerHTML = `
+                        <div class="video-thumbnail" data-id="${video.id}">
+                            ${thumbnailContent}
+                            <div class="play-icon">▶️</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${video.title}</div>
+                            <div class="video-duration">${video.duration}</div>
+                        </div>
+                        <div class="video-actions">
+                            <button class="add-to-queue" data-id="${video.id}" title="Aggiungi alla coda">➕</button>
+                            <button class="play-video" data-id="${video.id}" title="Riproduci">▶️</button>
+                            <button class="delete-video" data-id="${video.id}" title="Elimina">🗑️</button>
+                        </div>
+                    `;
+                }
+                
+                videoList.appendChild(videoItem);
+            });
+            
+            // Aggiungi event listeners ai pulsanti
+            document.querySelectorAll('.add-to-queue').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const videoId = e.target.closest('button').getAttribute('data-id');
+                    addToQueue(videoId);
+                });
+            });
+            
+            document.querySelectorAll('.play-video').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const videoId = e.target.closest('button').getAttribute('data-id');
+                    playVideo(videoId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-video').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const videoId = e.target.closest('button').getAttribute('data-id');
+                    deleteVideo(videoId);
+                });
+            });
+            
+            // Aggiungi event listener per l'anteprima
+            document.querySelectorAll('.video-thumbnail').forEach(thumbnail => {
+                thumbnail.addEventListener('click', (e) => {
+                    const videoId = e.currentTarget.getAttribute('data-id');
+                    showPreview(videoId);
+                });
+            });
+        }
+        
+        // Mostra anteprima del video
+        function showPreview(videoId) {
+            const video = videos.find(v => v.id === videoId);
+            if (video) {
+                if (video.type === 'youtube') {
+                    previewVideo.style.display = 'none';
+                    previewYouTube.style.display = 'block';
+                    previewYouTube.src = video.url + '?autoplay=1';
+                } else {
+                    previewYouTube.style.display = 'none';
+                    previewVideo.style.display = 'block';
+                    previewVideo.src = video.url;
+                    previewVideo.play();
+                }
+                previewModal.style.display = 'flex';
+            }
+        }
+        
+        // Chiudi l'anteprima
+        closePreview.addEventListener('click', () => {
+            previewModal.style.display = 'none';
+            previewVideo.pause();
+            previewVideo.src = '';
+            previewYouTube.src = '';
+        });
+        
+        // Chiudi l'anteprima cliccando fuori dal contenuto
+        previewModal.addEventListener('click', (e) => {
+            if (e.target === previewModal) {
+                previewModal.style.display = 'none';
+                previewVideo.pause();
+                previewVideo.src = '';
+                previewYouTube.src = '';
+            }
+        });
+        
+        // Elimina video
+        async function deleteVideo(videoId) {
+            if (confirm('Sei sicuro di voler eliminare questo video?')) {
+                try {
+                    const videoIndex = videos.findIndex(v => v.id === videoId);
+                    if (videoIndex !== -1) {
+                        if (videos[videoIndex].type === 'file' && videos[videoIndex].url) {
+                            URL.revokeObjectURL(videos[videoIndex].url);
+                        }
+                        videos.splice(videoIndex, 1);
+                    }
+                    
+                    queue = queue.filter(v => v.id !== videoId);
+                    
+                    await deleteVideoFromDB(videoId);
+                    
+                    renderVideoList();
+                    renderQueue();
+                    showStatus('Video eliminato!', 'success');
+                    
+                    if ((currentVideoType === 'file' && mainPlayer.src.includes(videoId)) || 
+                        (currentVideoType === 'youtube' && youtubeIframe.src.includes(videoId))) {
+                        stopPlayback();
+                    }
+                } catch (error) {
+                    console.error('Errore nell\'eliminazione del video:', error);
+                    showStatus('Errore nell\'eliminazione del video.', 'error');
+                }
+            }
+        }
+        
+        // Ferma la riproduzione
+        function stopPlayback() {
+            stopAllVideos();
+            noVideoMessage.style.display = 'flex';
+            currentVideoType = null;
+        }
+        
+        // Aggiungi video alla coda
+        async function addToQueue(videoId) {
+            const video = videos.find(v => v.id === videoId);
+            if (video) {
+                queue.push(video);
+                await saveData();
+                renderQueue();
+                showStatus('Video aggiunto alla coda!', 'success');
+            }
+        }
+        
+        // Riproduci video
+        function playVideo(videoId) {
+            const video = videos.find(v => v.id === videoId);
+            if (video) {
+                stopAllVideos();
+                
+                noVideoMessage.style.display = 'none';
+                
+                if (video.type === 'youtube') {
+                    currentVideoType = 'youtube';
+                    
+                    mainPlayer.style.display = 'none';
+                    youtubeIframe.style.display = 'block';
+                    
+                    youtubeIframe.src = video.url + '?autoplay=1&rel=0&modestbranding=1';
+                } else {
+                    currentVideoType = 'file';
+                    
+                    youtubeIframe.style.display = 'none';
+                    mainPlayer.style.display = 'block';
+                    
+                    mainPlayer.src = video.url;
+                    mainPlayer.play().catch(error => {
+                        console.error('Errore nella riproduzione del video:', error);
+                    });
+                }
+                
+                // Chiudi le sidebar su mobile dopo aver selezionato un video
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('active');
+                    queueSidebar.classList.remove('active');
+                }
+            }
+        }
+        
+        // Renderizza la coda
+        function renderQueue() {
+            queueList.innerHTML = '';
+            
+            if (queue.length === 0) {
+                queueList.innerHTML = '<div class="queue-item" style="justify-content: center; color: var(--text-secondary);">La coda è vuota</div>';
+                return;
+            }
+            
+            queue.forEach((video, index) => {
+                const queueItem = document.createElement('div');
+                queueItem.className = 'queue-item';
+                
+                let thumbnailContent = '';
+                if (video.thumbnail) {
+                    thumbnailContent = `<img src="${video.thumbnail}" alt="Anteprima">`;
+                } else if (video.type === 'youtube') {
+                    thumbnailContent = '<span>📺</span>';
+                } else {
+                    thumbnailContent = '<span>🎬</span>';
+                }
+                
+                queueItem.innerHTML = `
+                    <div class="queue-number">${index + 1}</div>
+                    <div class="queue-thumbnail">
+                        ${thumbnailContent}
+                    </div>
+                    <div class="queue-info">
+                        <div class="queue-title">${video.title}</div>
+                    </div>
+                    <div class="queue-actions">
+                        <button class="play-from-queue" data-index="${index}" title="Riproduci">▶️</button>
+                        <button class="remove-from-queue" data-index="${index}" title="Rimuovi">❌</button>
+                    </div>
+                `;
+                
+                queueList.appendChild(queueItem);
+            });
+            
+            // Aggiungi event listeners ai pulsanti della coda
+            document.querySelectorAll('.play-from-queue').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.closest('button').getAttribute('data-index'));
+                    playFromQueue(index);
+                });
+            });
+            
+            document.querySelectorAll('.remove-from-queue').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const index = parseInt(e.target.closest('button').getAttribute('data-index'));
+                    await removeFromQueue(index);
+                });
+            });
+        }
+        
+        // Riproduci video dalla coda
+        function playFromQueue(index) {
+            if (index >= 0 && index < queue.length) {
+                const video = queue[index];
+                playVideo(video.id);
+            }
+        }
+        
+        // Rimuovi video dalla coda
+        async function removeFromQueue(index) {
+            if (index >= 0 && index < queue.length) {
+                const queueId = queue[index].id + '-queue-' + index;
+                queue.splice(index, 1);
+                await saveData();
+                await deleteFromQueueInDB(queueId);
+                renderQueue();
+                showStatus('Video rimosso dalla coda.', 'success');
+            }
+        }
+        
+        // Gestione modalità proiettore
+        projectorBtn.addEventListener('click', activateProjector);
+        
+        function activateProjector() {
+            if (currentVideoType === null) {
+                showStatus('Nessun video in riproduzione.', 'error');
+                return;
+            }
+            
+            isProjectorActive = true;
+            
+            if (currentVideoType === 'youtube') {
+                projectorVideo.style.display = 'none';
+                projectorYoutubeIframe.style.display = 'block';
+                projectorYoutubeIframe.src = youtubeIframe.src;
+                
+                // Metti in pausa il player principale
+                youtubeIframe.style.visibility = 'hidden';
+            } else {
+                projectorYoutubeIframe.style.display = 'none';
+                projectorVideo.style.display = 'block';
+                projectorVideo.src = mainPlayer.src;
+                projectorVideo.currentTime = mainPlayer.currentTime;
+                projectorVideo.play();
+                
+                // Metti in pausa il player principale
+                mainPlayer.pause();
+            }
+            
+            projectorPlayer.style.display = 'block';
+            overlay.style.display = 'block';
+        }
+        
+        // Chiudi il proiettore - CORREZIONE APPLICATA
+        closeProjectorBtn.addEventListener('click', closeProjector);
+        
+        // Chiudi il proiettore cliccando sull'overlay
+        overlay.addEventListener('click', closeProjector);
+        
+        function closeProjector() {
+            isProjectorActive = false;
+            projectorPlayer.style.display = 'none';
+            overlay.style.display = 'none';
+            
+            // Ferma la riproduzione nel proiettore
+            if (currentVideoType === 'file') {
+                projectorVideo.pause();
+                // NON riprendere la riproduzione nel player principale
+            } else {
+                // Per YouTube, mostra di nuovo il player principale ma non riavviare la riproduzione
+                youtubeIframe.style.visibility = 'visible';
+            }
+        }
+        
+        // Implementazione del trascinamento per il proiettore
+        let isDragging = false;
+        let dragOffsetX, dragOffsetY;
+        
+        const projectorHeader = document.querySelector('.projector-header');
+        
+        projectorHeader.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            dragOffsetX = e.clientX - projectorPlayer.offsetLeft;
+            dragOffsetY = e.clientY - projectorPlayer.offsetTop;
+            projectorPlayer.style.cursor = 'grabbing';
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                projectorPlayer.style.left = (e.clientX - dragOffsetX) + 'px';
+                projectorPlayer.style.top = (e.clientY - dragOffsetY) + 'px';
+                projectorPlayer.style.transform = 'none';
+            }
+        });
+        
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+            projectorPlayer.style.cursor = 'grab';
+        });
+        
+        // Ricerca tra i video caricati
+        videoSearch.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const videoItems = document.querySelectorAll('.video-item');
+            let hasResults = false;
+            
+            videoItems.forEach(item => {
+                if (item.querySelector('.video-title')) {
+                    const title = item.querySelector('.video-title').textContent.toLowerCase();
+                    if (title.includes(searchTerm)) {
+                        item.style.display = 'flex';
+                        hasResults = true;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                }
+            });
+            
+            if (!hasResults && searchTerm) {
+                if (!document.querySelector('.no-video-results')) {
+                    const noResults = document.createElement('div');
+                    noResults.className = 'video-item no-video-results';
+                    noResults.style.justifyContent = 'center';
+                    noResults.style.color = 'var(--text-secondary)';
+                    noResults.textContent = 'Nessun video trovato';
+                    videoList.appendChild(noResults);
+                }
+            } else {
+                const noResults = document.querySelector('.no-video-results');
+                if (noResults) {
+                    noResults.remove();
+                }
+            }
+        });
+        
+        // Ricerca nella coda
+        queueSearch.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const queueItems = document.querySelectorAll('.queue-item');
+            let hasResults = false;
+            
+            queueItems.forEach(item => {
+                if (item.querySelector('.queue-title')) {
+                    const title = item.querySelector('.queue-title').textContent.toLowerCase();
+                    if (title.includes(searchTerm)) {
+                        item.style.display = 'flex';
+                        hasResults = true;
+                    } else {
+                        item.style.display = 'none';
+                    }
+                }
+            });
+            
+            if (!hasResults && searchTerm) {
+                if (!document.querySelector('.no-queue-results')) {
+                    const noResults = document.createElement('div');
+                    noResults.className = 'queue-item no-queue-results';
+                    noResults.style.justifyContent = 'center';
+                    noResults.style.color = 'var(--text-secondary)';
+                    noResults.textContent = 'Nessun video trovato nella coda';
+                    queueList.appendChild(noResults);
+                }
+            } else {
+                const noResults = document.querySelector('.no-queue-results');
+                if (noResults) {
+                    noResults.remove();
+                }
+            }
+        });
+        
+        // Inizializzazione
+        loadData();
+    </script>
+</body>
+</html>
